@@ -7,7 +7,6 @@ from portfolio_tracker.services import (
     asset_service,
     holding_service,
     portfolio_service,
-    price_service,
     transaction_service,
 )
 
@@ -18,16 +17,15 @@ Main Menu
 ---------
 1. Add asset
 2. View assets
-3. Set asset price
-4. Create portfolio
-5. View portfolios
-6. Select portfolio
-7. Delete portfolio
-8. View selected portfolio
-9. Deposit funds
-10. View cash balance
-11. Buy asset
-12. Sell asset
+3. Create portfolio
+4. View portfolios
+5. Select portfolio
+6. Delete portfolio
+7. View selected portfolio
+8. Deposit funds
+9. View cash balance
+10. Buy asset
+11. Sell asset
 0. Quit
 """
 
@@ -47,7 +45,7 @@ def ask_number(prompt):
 
 def format_price(value):
     if value is None:
-        return "No price set"
+        return "Unavailable"
     return f"${value:,.2f}"
 
 
@@ -64,15 +62,7 @@ def view_assets():
         print("No assets added yet.")
         return
     for asset in assets:
-        price = price_service.get_price(asset.ticker)
-        print(f"{asset.ticker:8} {asset.name:25} {format_price(price)}")
-
-
-def set_asset_price():
-    ticker = input("Ticker: ")
-    price = ask_number("Current price: ")
-    price_service.set_price(ticker, price)
-    print(f"Updated price for {ticker.strip().upper()} to ${price:,.2f}.")
+        print(f"{asset.ticker:8} {asset.name}")
 
 
 def create_portfolio():
@@ -150,18 +140,22 @@ def buy_asset():
     portfolio_name = portfolio_service.require_selected_portfolio()
     ticker = input("Ticker to buy: ")
     quantity = ask_number("Quantity: ")
-    price = ask_number("Price per share: ")
-    transaction_service.buy(portfolio_name, ticker, quantity, price)
-    print(f"Bought {quantity} shares of {ticker.strip().upper()} in '{portfolio_name}'.")
+    trade = transaction_service.buy(portfolio_name, ticker, quantity)
+    print(
+        f"Bought {trade.quantity} shares of {trade.asset.ticker} "
+        f"at ${trade.price_per_share:,.2f} in '{portfolio_name}'."
+    )
 
 
 def sell_asset():
     portfolio_name = portfolio_service.require_selected_portfolio()
     ticker = input("Ticker to sell: ")
     quantity = ask_number("Quantity: ")
-    price = ask_number("Price per share: ")
-    transaction_service.sell(portfolio_name, ticker, quantity, price)
-    print(f"Sold {quantity} shares of {ticker.strip().upper()} from '{portfolio_name}'.")
+    trade = transaction_service.sell(portfolio_name, ticker, quantity)
+    print(
+        f"Sold {trade.quantity} shares of {trade.asset.ticker} "
+        f"at ${trade.price_per_share:,.2f} from '{portfolio_name}'."
+    )
 
 
 def run():
@@ -175,24 +169,22 @@ def run():
             elif choice == "2":
                 view_assets()
             elif choice == "3":
-                set_asset_price()
-            elif choice == "4":
                 create_portfolio()
-            elif choice == "5":
+            elif choice == "4":
                 view_portfolios()
-            elif choice == "6":
+            elif choice == "5":
                 select_portfolio()
-            elif choice == "7":
+            elif choice == "6":
                 delete_portfolio()
-            elif choice == "8":
+            elif choice == "7":
                 view_selected_portfolio()
-            elif choice == "9":
+            elif choice == "8":
                 deposit_funds()
-            elif choice == "10":
+            elif choice == "9":
                 view_cash_balance()
-            elif choice == "11":
+            elif choice == "10":
                 buy_asset()
-            elif choice == "12":
+            elif choice == "11":
                 sell_asset()
             elif choice == "0":
                 print("Goodbye.")
