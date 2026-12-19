@@ -49,3 +49,39 @@ def test_no_current_price_means_no_market_value_or_gain():
 
     assert holding.market_value is None
     assert holding.unrealized_gain is None
+
+
+def test_to_dict_formats_values_as_text():
+    holding = Holding(
+        APPLE,
+        quantity=Decimal("2.0000"),
+        average_cost=Decimal("150.00"),
+        current_price=Decimal("170.5000"),
+    )
+
+    assert holding.to_dict() == {
+        "ticker": "AAPL",
+        "quantity": "2.0000",
+        "average_cost": "150.00",
+        "current_price": "170.5000",
+        "market_value": "341.00",
+        "unrealized_gain": "41.00",
+    }
+
+
+def test_to_dict_uses_none_when_price_is_unavailable():
+    holding = Holding(
+        APPLE,
+        quantity=Decimal("2.0000"),
+        average_cost=Decimal("150.00"),
+        current_price=None,
+    )
+
+    assert holding.to_dict() == {
+        "ticker": "AAPL",
+        "quantity": "2.0000",
+        "average_cost": "150.00",
+        "current_price": None,
+        "market_value": None,
+        "unrealized_gain": None,
+    }

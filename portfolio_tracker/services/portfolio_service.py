@@ -66,8 +66,8 @@ def require_selected_portfolio():
 def delete_portfolio(name):
     with database.transaction() as session:
         portfolio = find_portfolio(session, name)
-        holdings, _ = holding_service.calculate_portfolio_positions(session, portfolio)
-        if holdings:
+        open_positions, _ = holding_service.calculate_positions(session, portfolio)
+        if open_positions:
             raise PortfolioNotEmptyError(
                 f"Cannot delete portfolio '{portfolio.name}' while it still holds shares"
             )

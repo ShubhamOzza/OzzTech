@@ -1,24 +1,28 @@
-from decimal import Decimal
 import logging
+import time
 
-from portfolio_tracker import database
-from portfolio_tracker.errors import InvalidAmountError
-from portfolio_tracker.services import asset_service
-from portfolio_tracker.storage import price_store
+from portfolio_tracker.market_data import alpha_vantage
 
 logger = logging.getLogger(__name__)
 
+# Wait 5 minutes before asking Alpha Vantage again. This trades a small amount
+# of price freshness to stay within the free tier's ~25 requests/day limit.
+CACHE_SECONDS = 300
 
-def set_price(ticker, price):
-    if price < Decimal("0"):
-        raise InvalidAmountError(f"Price must be zero or more (got {price})")
-    with database.transaction() as session:
-        asset = asset_service.find_asset(session, ticker)
-    rounded = round(price, 4)
-    price_store.set_price(asset.ticker, rounded)
-    logger.info("Set current price of %s to %.2f", asset.ticker, rounded)
+_cache = {}  # ticker -> (price, time fetched)
 
 
 def get_price(ticker):
+    """Return the latest market price, or raise PriceUnavailableError."""
     clean_ticker = ticker.strip().upper()
-    return price_store.get_price(clean_ticker)
+    cached = _cache.get(clean_ticker)
+    if cached is not None:
+        price, fetched_at = cached
+        if time.monotonic() - fetched_at < CACHE_SECONDS:
+            logger.info("Price for %s from cache", clean_ticker)
+            return price
+
+    # Failures raise PriceUnavailableError, so failed lookups are never cached.
+    price = alpha_vantage.fetch_price(clean_ticker)
+    _cache[clean_ticker] = (price, time.monotonic())
+    return price

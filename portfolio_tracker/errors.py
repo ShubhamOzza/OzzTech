@@ -32,3 +32,7 @@ class NoPortfolioSelectedError(TrackerError):
 
 class PortfolioNotEmptyError(TrackerError):
     """A portfolio still holds shares and cannot be deleted."""
+
+
+class PriceUnavailableError(TrackerError):
+    """The market data source could not provide a price right now."""
